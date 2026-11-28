@@ -11,8 +11,20 @@ android {
         applicationId = "com.pocketpd.app"
         minSdk = 26
         targetSdk = 34
-    versionCode = 349
-    versionName = "0.18.45" // ---- 0.57 BRANCH round 36: OSC remote control
+    versionCode = 350
+    versionName = "0.18.46" // ---- 0.57 BRANCH round 37: OSC remote control
+    // round 2 of 2 + OscCodec NUL-terminator fix (real protocol bug found by
+    // the round-1 E2E against a reference client: putString emitted no NUL,
+    // so any string of length %4==0 - typetags like ",sss" - carried NO
+    // terminator, spec-invalid and unreadable by strict decoders; the
+    // device's own lenient scan-to-any-zero decode masked it). New commands:
+    // /pocketpd/patch/get (UTF-8-safe 1400B chunks as /pocketpd/patch/chunk
+    // i n text), /pocketpd/patch/set (RUN/LOCK requests auto-switch to EDIT
+    // per the approved design - rebuild stays deferred to the next RUN
+    // entry, audio never restarts behind the sender's back), /pocketpd/
+    // console/get (last 50 lines burst).
+    //
+    // ---- 0.18.45 (0.57 history) round 36: OSC remote control
     // round 1 of 2 (user-approved plan): reserved /pocketpd/ namespace over
     // the existing UDP bridge - hello/info + mode (edit|run|lock|unlock via
     // the SAME applyOsdMode path as the OSD badge), pairing code (timing-

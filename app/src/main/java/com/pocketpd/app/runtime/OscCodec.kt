@@ -28,7 +28,12 @@ object OscCodec {
             for (b in data) put(b)
             repeat(pad(data.size)) { put(0) }
         }
-        fun putString(s: String) = putPadded(s.toByteArray(Charsets.UTF_8))
+        // OSC strings are bytes + NUL + padding to a 4-byte boundary; the
+        // old code omitted the NUL, so any string whose length was a
+        // multiple of 4 (typetags like ",sss"!) carried NO terminator —
+        // spec-invalid and unreadable by strict decoders (found by the
+        // remote-control E2E against a reference Python client)
+        fun putString(s: String) = putPadded(s.toByteArray(Charsets.UTF_8) + byteArrayOf(0))
 
         putString(msg.address)
         val tags = StringBuilder(",")

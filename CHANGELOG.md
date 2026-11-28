@@ -7,6 +7,24 @@ Android 可视化 Pure Data 编辑器,基于 libpd。**0.57 分支（本条目�
 (`app/eufon.keystore`,alias `eufon`)。版本考古详见 `PD_VERSIONS.md`,
 迁移计划与验收清单详见 `MIGRATION_057.md`。
 
+## 0.18.46 (versionCode 350) — 2026-11-28 【0.57 分支 round 37:OSC 远程控制 round 2/2 + OscCodec NUL 真 bug 修复】
+
+**OscCodec.encode putString 缺 NUL 终结符（真协议 bug，round 1 端到端
+实测对照参考客户端抓出）**：OSC 字符串 = 字节 + NUL + 4 字节对齐填充，
+旧实现只做零填充——长度恰为 4 倍数的字符串（typetags `,sss`、空串等）
+**完全没有终结符**，违反规范；设备自身"扫到任意零字节"的宽容解码把它
+掩盖了（设备↔设备能通），但严格解码端（liblo/Max/Pd oscparse/主从
+跨机）必错读。修复：`putString` 补 NUL（blob 路径不动，blob 无 NUL）。
+**新命令面**：`/pocketpd/patch/get`（UTF-8 安全 1400 字节分块，
+`/pocketpd/patch/chunk <i> <n> <text>` 序列）；`/pocketpd/patch/set`
+（RUN/LOCK 收到自动切回 EDIT——按批准设计；会话重建仍延迟到下一次
+RUN 入口，音频绝不在发送方不知情时重启）；`/pocketpd/console/get`
+（最近 50 行突发回发）。EditorActivity 控制器补 patchText/applyPatchText
+（与 applyTextToPatch 同一换文档流程：parse→换 doc→widget 初始化→
+markContentDirty→zoomToFit）。
+**验收**：aapt = 350/0.18.46；GM800 装机；E2E 全套（hello/mode/patch
+往返/console 推送与 get/错码静默）。
+
 ## 0.18.45 (versionCode 349) — 2026-11-28 【0.57 分支 round 36:OSC 远程控制 round 1/2（用户批准方案）】
 
 在现有 UDP OSC 桥上加 **保留命名空间 `/pocketpd/`** 的 app 级遥控层（为

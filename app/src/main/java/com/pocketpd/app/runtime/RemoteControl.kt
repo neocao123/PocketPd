@@ -48,6 +48,14 @@ object RemoteControl {
 
         /** Display name of the open patch (or "unsaved"). */
         fun patchName(): String
+
+        /** Full patch as pd text (#N canvas / #X obj / #X connect …). */
+        fun patchText(): String
+
+        /** Replaces the document with [text] (EDIT-mode semantics: parse →
+         *  swap → sessionDirty; pd rebuilds at the next RUN entry). Returns
+         *  null on success, an error text otherwise. */
+        fun applyPatchText(text: String): String?
     }
 
     @Volatile var bridge: OscBridge? = null
@@ -88,6 +96,9 @@ object RemoteControl {
                     else reply("/pocketpd/error", listOf(err), sender)
                 }
             }
+            "patch/get" -> sendPatch(sender)
+            "patch/set" -> applyPatch(args, sender)
+            "console/get" -> sendRecentConsole(sender)
             else -> reply("/pocketpd/error", listOf("unknown '$cmd'"), sender)
         }
         return true
@@ -97,6 +108,64 @@ object RemoteControl {
         val c = controller
         return if (c == null) listOf("no-editor", "", "")
         else listOf(c.modeState(), c.patchName())
+    }
+
+    /** Full patch text as numbered chunks (UTF-8-safe, ≤1400 bytes each so
+     *  no datagram fragments on typical Wi-Fi MTUs). */
+    private fun sendPatch(sender: InetSocketAddress?) {
+        val c = controller
+        if (c == null) {
+            reply("/pocketpd/error", listOf("no editor open"), sender)
+            return
+        }
+        val chunks = chunkUtf8(c.patchText(), 1400)
+        val n = chunks.size
+        for ((k, text) in chunks.withIndex()) {
+            reply("/pocketpd/patch/chunk", listOf(k + 1, n, text), sender)
+        }
+    }
+
+    /** Applies a whole-patch text. Per the approved design, a request
+     *  arriving in RUN/LOCK first switches back to EDIT (pd rebuild still
+     *  happens only at the next RUN entry — audio is never restarted
+     *  behind the sender's back). */
+    private fun applyPatch(args: List<Any>, sender: InetSocketAddress?) {
+        val c = controller
+        if (c == null) {
+            reply("/pocketpd/error", listOf("no editor open"), sender)
+            return
+        }
+        val text = args.filterIsInstance<String>().joinToString("")
+        if (text.isBlank()) {
+            reply("/pocketpd/error", listOf("empty patch text"), sender)
+            return
+        }
+        if (c.modeState() != "edit") c.setMode("edit")
+        val err = c.applyPatchText(text)
+        if (err == null) reply("/pocketpd/ok", listOf("patch", c.modeState()), sender)
+        else reply("/pocketpd/error", listOf(err), sender)
+    }
+
+    /** Recent console lines (oldest first) as a /pocketpd/console burst. */
+    private fun sendRecentConsole(sender: InetSocketAddress?) {
+        for (cl in PdEngine.consoleSnapshot().takeLast(50)) {
+            reply("/pocketpd/console", listOf(cl.text), sender)
+        }
+    }
+
+    private fun chunkUtf8(s: String, max: Int): List<String> {
+        val bytes = s.toByteArray(Charsets.UTF_8)
+        if (bytes.size <= max) return listOf(s)
+        val out = mutableListOf<String>()
+        var i = 0
+        while (i < bytes.size) {
+            var end = minOf(i + max, bytes.size)
+            // never split a multibyte sequence: back off over continuation bytes
+            while (end > i && end < bytes.size && (bytes[end].toInt() and 0xC0) == 0x80) end--
+            out.add(String(bytes, i, end - i, Charsets.UTF_8))
+            i = end
+        }
+        return out
     }
 
     /** Replies go to the packet source; loopback (sender == null) is silent. */
@@ -111,6 +180,6 @@ object RemoteControl {
         val s = settings ?: return
         if (!s.consoleOscEnabled) return
         val b = bridge ?: return
-        b.send(OscCodec.OscMessage("$PREFIX/console", listOf(line)), s.oscOutHost, s.oscOutPort)
+        b.send(OscCodec.OscMessage(PREFIX + "console", listOf(line)), s.oscOutHost, s.oscOutPort)
     }
 }

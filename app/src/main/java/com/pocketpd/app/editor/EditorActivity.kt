@@ -495,6 +495,30 @@ class EditorActivity : AppCompatActivity(), PatchCanvasView.Callbacks {
             }
 
             override fun patchName(): String = patchFile?.name ?: "unsaved"
+
+            override fun patchText(): String = canvas.document?.toText() ?: ""
+
+            override fun applyPatchText(text: String): String? {
+                val errors = mutableListOf<String>()
+                val doc = runCatching {
+                    PatchDocument.parse(text, errors)
+                }.getOrNull() ?: return "parse failed (text not a patch?)"
+                for (e in errors) PdEngine.log("remote parse: $e")
+                // same swap flow as applyTextToPatch: widgets start from the
+                // values stored in the text, content-dirty defers the pd
+                // rebuild to the next RUN entry
+                canvas.document = doc
+                for (o in doc.objects()) {
+                    if (o.meta.isGui) o.runtimeValue = PdObjectMeta.guiValue(o)
+                    for (gw in o.gop?.widgets ?: emptyList()) {
+                        gw.runtimeValue = PdObjectMeta.guiValue(gw)
+                    }
+                }
+                canvas.markContentDirty()
+                canvas.zoomToFit()
+                canvas.invalidate()
+                return null
+            }
         }
         vuStrip = findViewById(R.id.vu_strip)
         PdEngine.vuListener = { l, r -> vuStrip.setLevels(l, r) }
