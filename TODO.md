@@ -95,3 +95,19 @@
   - (b) 用户接受"多端口盒子 io 口随宽度移动、但矩形尺寸/样式不变"；
   - (c) 最小子集：只动注释钳制/atom 等不牵动 io 口的分支。
   任何一条都先提方案再动手，不得随其他轮携带。
+
+## 7.5 远程作曲管线发现（2026-11-29，待批清理轮）
+
+- **vendored porres 抽象损坏实证**：crusher~（内部多行 expr 损坏）与
+  bl.* 全家族（依赖同损的 brickwall~——coeficientes/biquad~/expr
+  $f1..$f9 链）在会话内不可用；drive~ 裸调必需 9 个创建参数。
+  修复方向：换实现或修抽象，单独一轮。
+- **会话管线既有噪声**（对照实验实锤）：3 盒最小补丁（osc~→dac~）同样
+  产生 `$1/$2 argument out of range` ×2 与 `audio signal outlet
+  connected to nonsignal inlet (ignored)` ×2-8——来自
+  buildInteractiveSession 自身生成的管线，与用户补丁内容无关。
+  定位后可在管线清理轮一并消除。
+- **作曲纪律（用户 2026-11-29 明令）**：远程作曲避免子 pd（视觉差）、
+  metro 必须 loadbang 起动、尽量避免复杂库（核心对象优先）；
+  trigger 时序注意右先左后（音符要在包络触发前到位：t b a 而非 t a b）；
+  交付前逐条 connect 对照对象 io 表机审（本次审计脚本抓出 2 条越界死线）。
