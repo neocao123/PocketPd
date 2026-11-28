@@ -519,6 +519,51 @@ class EditorActivity : AppCompatActivity(), PatchCanvasView.Callbacks {
                 canvas.invalidate()
                 return null
             }
+
+            override fun newPatch(name: String?): String? {
+                canvas.document = PatchDocument.parse("", mutableListOf())
+                if (subStack.isNotEmpty()) popAllSubpatches()
+                canvas.clearSelection()
+                if (name.isNullOrBlank()) {
+                    patchFile = null
+                    readOnly = false
+                    setBarTitle(getString(R.string.action_new_patch))
+                } else {
+                    // name only (PatchStore.create computes the file, the
+                    // next save materializes it)
+                    patchFile = PatchStore.create(this@EditorActivity, name)
+                    readOnly = false
+                    setBarTitle(patchFile!!.name)
+                }
+                canvas.markContentDirty()
+                canvas.zoomToFit()
+                canvas.invalidate()
+                return null
+            }
+
+            override fun savePatch(name: String?): String? {
+                if (textMode && !applyTextToPatch()) return null
+                val doc = run {
+                    if (subStack.isNotEmpty()) writeBackSubpatches()
+                    rootDoc
+                } ?: return null
+                val file = when {
+                    patchFile != null && !readOnly -> patchFile!!
+                    !name.isNullOrBlank() -> PatchStore.create(this@EditorActivity, name).also {
+                        patchFile = it
+                        readOnly = false
+                    }
+                    else -> null.also { PdEngine.log("remote save: no open file and no name given") }
+                } ?: return null
+                return runCatching { file.writeText(doc.toText()); file.absolutePath }
+                    .onSuccess {
+                        setBarTitle(file.name)
+                        canvas.clearDirty()
+                        Externals.invalidateAbstractions()
+                    }
+                    .onFailure { PdEngine.log("remote save failed: ${it.message}") }
+                    .getOrNull()
+            }
         }
         vuStrip = findViewById(R.id.vu_strip)
         PdEngine.vuListener = { l, r -> vuStrip.setLevels(l, r) }

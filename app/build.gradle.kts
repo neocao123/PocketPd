@@ -11,8 +11,20 @@ android {
         applicationId = "com.pocketpd.app"
         minSdk = 26
         targetSdk = 34
-    versionCode = 351
-    versionName = "0.18.47" // ---- 0.57 BRANCH round 38: remote-control
+    versionCode = 352
+    versionName = "0.18.48" // ---- 0.57 BRANCH round 39: remote patch/new
+    // + patch/save (user request: complete examples entirely from the
+    // remote side). /pocketpd/patch/new <code> [name] - fresh empty doc,
+    // optional name pre-assigns the PatchStore target file (materialized at
+    // the next save); /pocketpd/patch/save <code> [name] - saves the open
+    // file in place, or a PatchStore copy under the given name (new/
+    // read-only cases), reply carries the saved absolute path. Both reuse
+    // the editor's own save machinery (text flush, subpatch write-back,
+    // abstraction cache invalidation). + PdObjectMeta row for plate.rev~
+    // (shipped ELSE abstraction, io from its own source: sig in, dry/wet
+    // ctl, stereo out) so remote-composed patches draw correct iolets.
+    //
+    // ---- 0.18.47 (0.57 history) round 38: remote-control
     // dispatcher/controller wiring fix, caught immediately by the round-2
     // E2E ("no editor open" despite the editor being up): RemoteControl
     // carried a duplicate controller slot that nothing ever wrote -

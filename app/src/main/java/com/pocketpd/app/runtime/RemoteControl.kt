@@ -56,6 +56,16 @@ object RemoteControl {
          *  swap → sessionDirty; pd rebuilds at the next RUN entry). Returns
          *  null on success, an error text otherwise. */
         fun applyPatchText(text: String): String?
+
+        /** Fresh empty document; [name] (optional) pre-assigns the target
+         *  file in the patch collection (materialized at the next save).
+         *  Null = ok. */
+        fun newPatch(name: String?): String?
+
+        /** Saves: the open file in place, or a PatchStore copy under [name]
+         *  (new/read-only cases). Returns the saved absolute path, null on
+         *  failure (details go to the console). */
+        fun savePatch(name: String?): String?
     }
 
     @Volatile var bridge: OscBridge? = null
@@ -102,6 +112,24 @@ object RemoteControl {
             }
             "patch/get" -> sendPatch(sender)
             "patch/set" -> applyPatch(args, sender)
+            "patch/new" -> {
+                val c = controller
+                if (c == null) reply("/pocketpd/error", listOf("no editor open"), sender)
+                else {
+                    val err = c.newPatch(args.filterIsInstance<String>().firstOrNull())
+                    if (err == null) reply("/pocketpd/ok", listOf("new", c.patchName()), sender)
+                    else reply("/pocketpd/error", listOf(err), sender)
+                }
+            }
+            "patch/save" -> {
+                val c = controller
+                if (c == null) reply("/pocketpd/error", listOf("no editor open"), sender)
+                else {
+                    val path = c.savePatch(args.filterIsInstance<String>().firstOrNull())
+                    if (path == null) reply("/pocketpd/error", listOf("save failed (see console)"), sender)
+                    else reply("/pocketpd/ok", listOf("saved", path), sender)
+                }
+            }
             "console/get" -> sendRecentConsole(sender)
             else -> reply("/pocketpd/error", listOf("unknown '$cmd'"), sender)
         }

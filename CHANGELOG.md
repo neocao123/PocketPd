@@ -7,6 +7,20 @@ Android 可视化 Pure Data 编辑器,基于 libpd。**0.57 分支（本条目�
 (`app/eufon.keystore`,alias `eufon`)。版本考古详见 `PD_VERSIONS.md`,
 迁移计划与验收清单详见 `MIGRATION_057.md`。
 
+## 0.18.48 (versionCode 352) — 2026-11-28 【0.57 分支 round 39:遥控 patch/new + patch/save（从远端完成例子）】
+
+用户请求："以后从你这端完成例子"。**新命令**：
+`/pocketpd/patch/new <code> [name]`——全新空文档；带 name 则预指派
+PatchStore 目标文件（下次保存落盘）。
+`/pocketpd/patch/save <code> [name]`——有打开文件就地保存；新文档/
+只读示例则按 name 存为副本；应答携带**落盘绝对路径**。两者复用编辑器
+自身保存机制（文本缓冲 flush、子画布写回、抽象缓存失效）。配套：
+PdObjectMeta 补 `plate.rev~` 行（1 信号入 + 干湿控制入 / 立体声双出，
+io 取自其源文件），远端作曲的补丁画布 iolet 画法正确（无 C 代码、
+无资产变更，不涉 Slibs.VERSION）。
+**验收**：aapt = 352/0.18.48；GM800 装机；随后的 ambient trance 演示
+即用这对命令端到端完成（远端 new→set→save→run）。
+
 ## 0.18.47 (versionCode 351) — 2026-11-28 【0.57 分支 round 38:遥控调度器/控制器接线修复（round-2 E2E 立即抓出）】
 
 round-2 E2E 发现"编辑器明明开着却回 `no editor open`"：RemoteControl 里

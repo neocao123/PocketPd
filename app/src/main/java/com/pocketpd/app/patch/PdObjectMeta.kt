@@ -737,6 +737,9 @@ object PdObjectMeta {
         // spread. inlet 0 = frequency (signal), inlet 1 = detune float,
         // outlets = left/right signal.
         put("supersaw~", Def(2, 2, setOf(0), setOf(0, 1)))
+        // plate.rev~ (shipped ELSE abstraction, io from plate.rev~.pd:
+        // inlet~ signal + inlet dry/wet control, stereo outlet~ pair)
+        put("plate.rev~", Def(2, 2, setOf(0), setOf(0, 1)))
         // -- 0.17.142 library-wide io audit ----------------------------------
         // Every row below is the constructor's own io (pd_new default inlet +
         // inlet_new/floatinlet_new/... + outlet_new; CLASS_MAINSIGNALIN /
