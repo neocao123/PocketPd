@@ -60,7 +60,11 @@ object RemoteControl {
 
     @Volatile var bridge: OscBridge? = null
     @Volatile var settings: Settings? = null
-    @Volatile var controller: PatchController? = null
+
+    /** The patch host. The dispatcher reads [PdEngine.remotePatchController]
+     *  directly — EditorActivity registers there (the v350 round shipped a
+     *  duplicate never-wired slot here; the E2E caught it). */
+    val controller: PatchController? get() = PdEngine.remotePatchController
 
     /**
      * Dispatches one inbound message. @return true when consumed (the

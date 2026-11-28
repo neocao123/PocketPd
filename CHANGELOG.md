@@ -7,6 +7,19 @@ Android 可视化 Pure Data 编辑器,基于 libpd。**0.57 分支（本条目�
 (`app/eufon.keystore`,alias `eufon`)。版本考古详见 `PD_VERSIONS.md`,
 迁移计划与验收清单详见 `MIGRATION_057.md`。
 
+## 0.18.47 (versionCode 351) — 2026-11-28 【0.57 分支 round 38:遥控调度器/控制器接线修复（round-2 E2E 立即抓出）】
+
+round-2 E2E 发现"编辑器明明开着却回 `no editor open`"：RemoteControl 里
+留有一个**从未被接线的重复 controller 槽**，而 EditorActivity 注册在
+`PdEngine.remotePatchController`——两槽不通。修复：调度器直接读
+PdEngine 的槽。v350 带着此断线提交（当轮 E2E 即抓出，如实记录）。
+**修复后 E2E 全绿**：hello → `['edit', 'nes-player.pd']`；patch/set →
+`ok patch edit`；patch/get 分块重组与发送文本**逐字节一致**；
+mode run/lock/unlock/edit 全 ok；RUN 入口 loadbang→msg→print 链经会话
+重建后 **`remote-test: hello from remote` 实时推送到电脑**（读改跑测
+一链三证）；编辑器常规日志（gui bind/opened/boot-race）同步自动推送。
+**验收**：aapt = 351/0.18.47；GM800 装机 dumpsys 核对。
+
 ## 0.18.46 (versionCode 350) — 2026-11-28 【0.57 分支 round 37:OSC 远程控制 round 2/2 + OscCodec NUL 真 bug 修复】
 
 **OscCodec.encode putString 缺 NUL 终结符（真协议 bug，round 1 端到端

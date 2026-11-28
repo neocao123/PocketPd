@@ -11,8 +11,18 @@ android {
         applicationId = "com.pocketpd.app"
         minSdk = 26
         targetSdk = 34
-    versionCode = 350
-    versionName = "0.18.46" // ---- 0.57 BRANCH round 37: OSC remote control
+    versionCode = 351
+    versionName = "0.18.47" // ---- 0.57 BRANCH round 38: remote-control
+    // dispatcher/controller wiring fix, caught immediately by the round-2
+    // E2E ("no editor open" despite the editor being up): RemoteControl
+    // carried a duplicate controller slot that nothing ever wrote -
+    // EditorActivity registers PdEngine.remotePatchController; the
+    // dispatcher now reads that slot directly. Post-fix E2E all green:
+    // hello reports edit/nes-player.pd, patch/set ok, patch/get chunk
+    // round-trip byte-identical, mode run/lock/unlock/edit ok, loadbang ->
+    // print "remote-test: hello from remote" pushed to the PC in real time.
+    //
+    // ---- 0.18.46 (0.57 history) round 37: OSC remote control
     // round 2 of 2 + OscCodec NUL-terminator fix (real protocol bug found by
     // the round-1 E2E against a reference client: putString emitted no NUL,
     // so any string of length %4==0 - typetags like ",sss" - carried NO
